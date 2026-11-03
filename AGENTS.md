@@ -130,13 +130,14 @@ publicly `https://s3.helloworld.io.vn`). rclone remote name: `drivehub-s3`.
   N MediaFire calls from one IP; scanning the whole farm from a bad IP gets
   logins flagged (a changed client IP once "revived" 60+ accounts that were
   marked dead — verdicts can be IP-poisoned, retry before declaring death).
-- 7 accounts still API-blocked (ids 22–26, 28, 101): browser login succeeds but
-  the API keeps rejecting sessions (error 2007) across multiple clean-IP
+- 8 accounts still API-blocked (ids 22–26, 28, 101, 401): browser login succeeds
+  but the API keeps rejecting sessions (error 2007) across multiple clean-IP
   rounds. But restrictions lift over time — 9 siblings came back after spaced
   retries (27, 76, 87, 114, 133, 134, 139, 142, 89 → all back in the farm),
-  so re-check these 7 every few days before writing them off. 25 and 28 are
+  so re-check these 8 every few days before writing them off. 25 and 28 are
   also unverified-email (PENDING) — manual web login may show a verification
-  prompt. Fixing needs manual web-login checks / password resets; they stay
-  outside the aliases.
+  prompt. Fixing needs manual web-login checks / password resets; 22–26, 28 and
+  101 stay outside the aliases; 401 remains mounted and listed in its group —
+  the alias driver skips non-WORK members, so it harms nothing while blocked.
 - After running `mf_add_to_openlist.py`, pass `--alias ''` — without it the
   tool re-syncs `/mf/auto` with ALL mounts and undoes the spare.
