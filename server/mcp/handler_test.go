@@ -199,20 +199,19 @@ func TestInitializeNegotiatesUnsupportedProtocolVersion(t *testing.T) {
 
 func TestCreateSessionPrunesUserSessionLimit(t *testing.T) {
 	srv := newTestServer(nil)
-	var firstSession *session
+	var firstSessionID string
+	baseTime := time.Now()
 	for i := range maxUserSessions {
 		currentSession := srv.createSession(1)
+		currentSession.lastUsedAt = baseTime.Add(time.Duration(i))
 		if i == 0 {
-			firstSession = currentSession
+			firstSessionID = currentSession.id
 		}
 	}
-	// Backdate the oldest session so pruning is deterministic even when the
-	// clock granularity is too coarse to distinguish creation times.
-	firstSession.lastUsedAt = time.Now().Add(-time.Hour)
 	srv.createSession(2)
 	srv.createSession(1)
 
-	if _, ok := srv.sessions[firstSession.id]; ok {
+	if _, ok := srv.sessions[firstSessionID]; ok {
 		t.Fatal("expected oldest user session to be pruned")
 	}
 	if got := countSessionsForUser(srv, 1); got != maxUserSessions {
@@ -225,19 +224,18 @@ func TestCreateSessionPrunesUserSessionLimit(t *testing.T) {
 
 func TestCreateSessionPrunesGlobalSessionLimit(t *testing.T) {
 	srv := newTestServer(nil)
-	var firstSession *session
+	var firstSessionID string
+	baseTime := time.Now()
 	for i := range maxSessions {
 		currentSession := srv.createSession(uint(i + 1))
+		currentSession.lastUsedAt = baseTime.Add(time.Duration(i))
 		if i == 0 {
-			firstSession = currentSession
+			firstSessionID = currentSession.id
 		}
 	}
-	// Backdate the oldest session so pruning is deterministic even when the
-	// clock granularity is too coarse to distinguish creation times.
-	firstSession.lastUsedAt = time.Now().Add(-time.Hour)
 	srv.createSession(uint(maxSessions + 1))
 
-	if _, ok := srv.sessions[firstSession.id]; ok {
+	if _, ok := srv.sessions[firstSessionID]; ok {
 		t.Fatal("expected oldest global session to be pruned")
 	}
 	if got := len(srv.sessions); got != maxSessions {

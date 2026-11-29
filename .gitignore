@@ -28,6 +28,7 @@ output/
 /tmp/
 /log/
 /lang/
+/imgs/
 /daemon/
 
 .VSCodeCounter
