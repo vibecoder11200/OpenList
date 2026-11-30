@@ -69,6 +69,11 @@ vendored as a build into `public/dist`; `build.sh` uses the committed dist when
 re-vendor that dist when an upstream merge adds UI features: a stale dist compiles fine and
 silently hides the new backend features from the site.
 
+Rebuild route: rebase the frontend fork's `mods` branch onto upstream `main`, then in the
+frontend clone run `./build.sh --dev --no-compress --skip-i18n` (only `en` is committed under
+`src/lang`, so the i18n step pulls the rest from the edge release) and copy `dist/` over
+`public/dist/`, leaving out the generated `VERSION` file.
+
 Version format: `v<upstream-base>-mod.<n>` (for example `v4.2.6-mod.1`).
 
 - Derive `<n>` from the tag that is actually deployed: read the current tag first
