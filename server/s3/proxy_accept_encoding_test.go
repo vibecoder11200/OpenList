@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenListTeam/gofakes3"
+	"github.com/vibecoder11200/gofakes3"
 )
 
 // TestS3HeadThroughAcceptEncodingRewritingProxy covers the production failure

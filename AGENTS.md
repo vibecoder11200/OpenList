@@ -98,6 +98,25 @@ Standard release process:
    smoke-test the changed features. Keep the previous image tag
    (`openlist-patched:backup-<date>`) for rollback.
 
+## Patched gofakes3 Dependency
+
+`go.mod` requires `github.com/vibecoder11200/gofakes3`, a fork of the upstream
+S3 server library, instead of `OpenListTeam/gofakes3`. The fork carries one extra
+commit on top of the upstream tag: SigV4 verification tolerates an
+`Accept-Encoding` that a reverse proxy rewrote or stripped, and a signature
+computed for HEAD arriving as GET. Cloudflare does both to requests through the
+tunnel, which broke rclone's post-upload HeadObject.
+
+The fork declares its own module path, so `go.mod` lists it directly and there
+is no `replace` directive; the twelve import lines in `server/s3` use the fork
+path for that reason. To bump:
+
+1. In the fork, `git merge v<upstream-tag>`, resolve anything in `signature/`,
+   then tag `v<upstream-tag>-mods.<n>` and push.
+2. Update the require line in `go.mod` to the new tag, run `go mod tidy`.
+3. `go build ./...` and `go test ./server/s3/...` — the proxy tolerance has
+   integration tests there.
+
 ## MediaFire Farm Layout (as of 2026-10-12)
 
 Prod = Drive Hub site above (admin API `localhost:5244` on the VPS; local tools

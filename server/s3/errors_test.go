@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/OpenListTeam/OpenList/v4/internal/errs"
-	"github.com/OpenListTeam/gofakes3"
-	"github.com/OpenListTeam/gofakes3/s3mem"
+	"github.com/vibecoder11200/gofakes3"
+	"github.com/vibecoder11200/gofakes3/s3mem"
 )
 
 func TestMapBackendErrorMapsOnlyTemporaryCapacity(t *testing.T) {

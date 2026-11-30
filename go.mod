@@ -10,7 +10,6 @@ require (
 	github.com/KarpelesLab/reflink v1.0.2
 	github.com/KirCute/zip v1.0.1
 	github.com/OpenListTeam/go-cache v0.1.0
-	github.com/OpenListTeam/gofakes3 v0.8.3
 	github.com/OpenListTeam/sftpd-openlist v1.0.1
 	github.com/OpenListTeam/tache v0.2.2
 	github.com/OpenListTeam/times v0.1.0
@@ -77,6 +76,7 @@ require (
 	github.com/tchap/go-patricia/v2 v2.3.3
 	github.com/u2takey/ffmpeg-go v0.5.0
 	github.com/upyun/go-sdk/v3 v3.0.4
+	github.com/vibecoder11200/gofakes3 v0.8.3-mods.2
 	github.com/zzzhr1990/go-common-entity v0.0.0-20250202070650-1a200048f0d3
 	golang.org/x/crypto v0.57.0
 	golang.org/x/image v0.46.0
@@ -337,8 +337,3 @@ replace github.com/cronokirby/saferith => github.com/Da3zKi7/saferith v0.33.0-fi
 // replace github.com/OpenListTeam/115-sdk-go => ../../OpenListTeam/115-sdk-go
 
 replace github.com/KarpelesLab/reflink => github.com/OpenListTeam/reflink v0.0.0-20260701021214-78760eaeafef
-
-// Local patch of the OpenListTeam gofakes3 fork: SigV4 verification tolerates
-// Accept-Encoding being rewritten or stripped by reverse proxies (Cloudflare
-// rewrites it on HEAD requests, breaking rclone uploads through the tunnel).
-replace github.com/OpenListTeam/gofakes3 => ./third_party/gofakes3

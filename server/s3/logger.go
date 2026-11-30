@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/OpenListTeam/OpenList/v4/pkg/utils"
-	"github.com/OpenListTeam/gofakes3"
+	"github.com/vibecoder11200/gofakes3"
 )
 
 // logger output formatted message
