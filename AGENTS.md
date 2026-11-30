@@ -176,12 +176,12 @@ publicly `https://s3.helloworld.io.vn`). rclone remote name: `drivehub-s3`.
   before that gate existed an upload was answered with 200 and then never
   persisted, and deletes failed with 500. Wait for a real response (`403`
   anonymously) before testing S3.
-- Farm health after the 2026-11-30 mass relogin: 426 of 442 storages report WORK, 16
+- Farm health after the 2026-11-30 mass relogin: 437 of 442 storages report WORK, 11
   still fail session mint. Every one of the 403 failures that day was an expired
   cookie, not an IP block — replaying the same cookies from the local machine
   returned error 2007 too. Relogin throughput is not the lever, concurrency is:
-  4 browsers recovered 171 of 403, and four spaced passes with 2 browsers recovered
-  114, 62, 28 and 12 of the remainder. The stragglers fail inside browser login
+  4 browsers recovered 171 of 403, and five spaced passes with 2 browsers recovered
+  114, 62, 28, 12 and 5 of the remainder. The stragglers fail inside browser login
   (`Login form not found`) or keep getting 2007 after a successful login, so retry
   them in small spaced batches on later days before writing them off. 22–26, 28 and
   101 have stayed blocked across many rounds; 25 and 28 are also unverified-email
