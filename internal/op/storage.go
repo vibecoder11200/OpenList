@@ -306,10 +306,22 @@ const (
 )
 
 func isTransientDBError(err error) bool {
+	return isLockedDBError(err) || isStaleTransactionError(err)
+}
+
+func isLockedDBError(err error) bool {
 	msg := strings.ToLower(err.Error())
 	return strings.Contains(msg, "database is locked") ||
 		strings.Contains(msg, "sqlite_busy") ||
 		strings.Contains(msg, "database table is locked")
+}
+
+// isStaleTransactionError reports a connection that sqlite still considers
+// inside a transaction, so gorm's BEGIN is rejected. Retrying on another
+// connection succeeds; see db.DropIdleConnections.
+func isStaleTransactionError(err error) bool {
+	return strings.Contains(strings.ToLower(err.Error()),
+		"cannot start a transaction within a transaction")
 }
 
 func updateStorageWithRetry(storage *model.Storage) error {
@@ -318,6 +330,9 @@ func updateStorageWithRetry(storage *model.Storage) error {
 	for attempt := 0; attempt < storageSaveAttempts; attempt++ {
 		if err = db.UpdateStorage(storage); err == nil {
 			return nil
+		}
+		if isStaleTransactionError(err) {
+			db.DropIdleConnections()
 		}
 		if !isTransientDBError(err) {
 			return err

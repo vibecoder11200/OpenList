@@ -127,6 +127,29 @@ func GetDb() *gorm.DB {
 	return db
 }
 
+// idleConnsAfterReset keeps a couple of warm connections once a reset closes
+// the poisoned ones; the sqlite driver pays a file open per connection.
+const idleConnsAfterReset = 2
+
+// DropIdleConnections closes pooled connections. A connection can be returned
+// to the pool while sqlite still considers it inside a transaction (for
+// example when a write transaction loses its rollback to SQLITE_BUSY); every
+// later BEGIN on that connection then fails with "cannot start a transaction
+// within a transaction". Closing idle connections discards such a connection
+// instead of reusing it.
+func DropIdleConnections() {
+	if db == nil {
+		return
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Errorf("failed to get db: %s", err.Error())
+		return
+	}
+	sqlDB.SetMaxIdleConns(0)
+	sqlDB.SetMaxIdleConns(idleConnsAfterReset)
+}
+
 func Close() {
 	log.Info("closing db")
 	sqlDB, err := db.DB()
