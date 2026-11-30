@@ -163,6 +163,11 @@ publicly `https://s3.helloworld.io.vn`). rclone remote name: `drivehub-s3`.
   N MediaFire calls from one IP; scanning the whole farm from a bad IP gets
   logins flagged (a changed client IP once "revived" 60+ accounts that were
   marked dead — verdicts can be IP-poisoned, retry before declaring death).
+- The S3 gateway answers `503 ServiceUnavailable` until every storage finishes
+  loading, which takes about six minutes for this farm. Anything probed inside
+  that window is meaningless: before that gate existed an upload was answered
+  with 200 and then never persisted, and deletes failed with 500. Wait for a
+  real response (`403` anonymously) before testing S3.
 - 8 accounts still API-blocked (ids 22–26, 28, 101, 401): browser login succeeds
   but the API keeps rejecting sessions (error 2007) across multiple clean-IP
   rounds. But restrictions lift over time — 9 siblings came back after spaced
