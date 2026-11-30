@@ -1,0 +1,1 @@
+import{Rn as e,fi as t,ha as n}from"./store-DG3P5s-F.js";import r from"./Upload-CBuhbKm4.js";var i=()=>n(t,{justifyContent:`center`,h:`100vh`,get children(){return n(e,{w:`$md`,get children(){return n(r,{})}})}});export{i as default};

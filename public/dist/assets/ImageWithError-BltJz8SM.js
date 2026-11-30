@@ -1,0 +1,1 @@
+import{Ca as e,Ea as t,fr as n,ha as r,ua as i}from"./store-DG3P5s-F.js";var a=a=>{let[o,s]=e(!1);return r(i,{get when(){return!o()},get fallback(){return a.fallbackErr},get children(){return r(n,t(a,{onError:()=>{s(!0)}}))}})};export{a as t};

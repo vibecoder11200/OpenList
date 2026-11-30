@@ -1,0 +1,1 @@
+import{E as e,H as t,bn as n,ha as r}from"./store-DG3P5s-F.js";import{Lt as i,ot as a}from"./components-C8vPWp9i.js";var o=()=>{let[o]=t();return r(i,{get loading(){return o.loading},get children(){return r(a,{class:`word-wrap`,get children(){return o()?.content},get ext(){return n(e.obj.name)},toc:!0})}})};export{o as default};

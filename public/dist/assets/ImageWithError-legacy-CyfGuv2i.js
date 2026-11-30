@@ -1,0 +1,1 @@
+(function(){System.register([`./store-legacy-ckEiGnLj.js`],function(e,t){var n,r,i,a,o;return{setters:[function(e){n=e.Ca,r=e.Ea,i=e.fr,a=e.ha,o=e.ua}],execute:function(){e(`t`,e=>{let[t,s]=n(!1);return a(o,{get when(){return!t()},get fallback(){return e.fallbackErr},get children(){return a(i,r(e,{onError:()=>{s(!0)}}))}})})}}})})();
