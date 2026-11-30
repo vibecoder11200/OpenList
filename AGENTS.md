@@ -65,23 +65,28 @@ The `mods` branch (fork `vibecoder11200/OpenList`) is the maintained mod line th
 production ("Drive Hub", OpenList container on the AnVPS host, deploy dir `/opt/openlist`).
 Frontend patches live in the fork `vibecoder11200/OpenList-Frontend` (branch `mods`) and are
 vendored as a build into `public/dist`; `build.sh` uses the committed dist when
-`public/dist/index.html` exists instead of fetching the official release asset.
+`public/dist/index.html` exists instead of fetching the official release asset. Rebuild and
+re-vendor that dist when an upstream merge adds UI features: a stale dist compiles fine and
+silently hides the new backend features from the site.
 
 Version format: `v<upstream-base>-mod.<n>` (for example `v4.2.6-mod.1`).
 
 - Derive `<n>` from the tag that is actually deployed: read the current tag first
   (`git -C /root/openlist-src-new describe --abbrev=0 --tags`, e.g. `v4.2.6-mod.2`) and release
   the next one (`v4.2.6-mod.3`). Never assume a fixed number.
-- Bump `<n>` by one for every production release of the mod. Do this proactively as part of
-  the release, without waiting to be asked.
-- Reset `<n>` to `1` when the mod is rebased onto a new upstream base version.
+- Bump `<n>` by one for every production release on the same upstream base. Do this
+  proactively as part of the release, without waiting to be asked.
+- Reset `<n>` to `1` whenever the upstream base changes, whether the mod line merged or was
+  rebased onto the new release. The base wins over the bump rule: a release built on
+  `v4.2.10` after a `v4.2.7` base is `v4.2.10-mod.1`, not `v4.2.7-mod.<n+1>`.
 - Mod tags live in the VPS repo `/root/openlist-src-new` (the local repo usually carries only
   upstream tags), so always read the tag there, not locally.
 
 The production build happens on the VPS in `/root/openlist-src-new`, a standalone git repo
 refreshed from a deploy tarball. `build.sh` derives the reported version from
 `git describe --abbrev=0 --tags`, so the tag must exist in that repo before building, or the
-site reports `v0.0.0`.
+site reports the nearest tag git still reaches instead (`v0.0.0` only when the repo has no tag
+at all).
 
 Standard release process:
 
@@ -90,8 +95,9 @@ Standard release process:
 2. Create the deploy archive with LF endings preserved:
    `git -c core.autocrlf=false -c core.eol=lf archive --format=tar.gz -o openlist-src-deploy.tar.gz HEAD`
 3. Copy it to the VPS, extract into `/root/openlist-src-new`, then `git add -A` and commit.
-4. Bump the version tag in that repo: `git tag v<base>-mod.<n+1>` (delete and re-create the
-   tag only when the release itself is being redone).
+4. Tag the release in that repo: `git tag v<base>-mod.<n+1>` on an unchanged upstream base, or
+   `git tag v<base>-mod.1` when the base changed (delete and re-create the tag only when the
+   release itself is being redone).
 5. Build: `docker build -t openlist-patched:latest .`, then deploy:
    `cd /opt/openlist && docker compose up -d`.
 6. Verify: `docker exec openlist /opt/openlist/openlist version` reports the new tag, then
@@ -101,11 +107,19 @@ Standard release process:
 ## Patched gofakes3 Dependency
 
 `go.mod` requires `github.com/vibecoder11200/gofakes3`, a fork of the upstream
-S3 server library, instead of `OpenListTeam/gofakes3`. The fork carries one extra
-commit on top of the upstream tag: SigV4 verification tolerates an
-`Accept-Encoding` that a reverse proxy rewrote or stripped, and a signature
-computed for HEAD arriving as GET. Cloudflare does both to requests through the
-tunnel, which broke rclone's post-upload HeadObject.
+S3 server library, instead of `OpenListTeam/gofakes3`. The fork carries two
+commits on top of upstream `v0.8.3`: the SigV4 tolerance (verification retries
+an `Accept-Encoding` a reverse proxy rewrote or stripped, and accepts a signature
+computed for HEAD arriving as GET — Cloudflare does both to requests through the
+tunnel, which broke rclone's post-upload HeadObject) and the module-path rename
+the public proxy requires. The tolerance is read-only: the method retry fires
+only for a GET that substitutes HEAD, so no write can be replayed.
+
+`v0.8.3` also adds per-object locks upstream did not have in the pinned base: a
+GET or HEAD of a key waits while a PUT to that key streams. That is fine for new
+uploads and only shows up when overwriting an object that someone is streaming;
+if that ever bites, pin the fork to the pre-lock base and carry the tolerance
+patch alone.
 
 The fork declares its own module path, so `go.mod` lists it directly and there
 is no `replace` directive; the twelve import lines in `server/s3` use the fork
