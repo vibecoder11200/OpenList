@@ -47,6 +47,10 @@ type Mediafire struct {
 	renewCancel context.CancelFunc
 	renewWG     sync.WaitGroup
 
+	// renew backs off the cron once repeated mints fail, so a dead cookie
+	// stops generating 401s from the server's IP every few minutes.
+	renew renewBackoff
+
 	// mu guards SessionToken and Cookie: request goroutines read the token
 	// while the renewal cron may refresh it in the background.
 	mu sync.RWMutex
@@ -117,6 +121,9 @@ func (d *Mediafire) Init(ctx context.Context) error {
 	// case Init is entered twice without a Drop in between (e.g. after a
 	// panic inside a previous Init, or an update that emptied the Cookie).
 	d.stopRenewal()
+	// A re-Init means fresh credentials (admin storage update or relogin
+	// push), so a previous backoff must not silence the first renewal.
+	d.renew.reset()
 
 	if d.cookie() == "" {
 		return fmt.Errorf("Init :: [MediaFire] {critical} missing Cookie")
@@ -154,6 +161,9 @@ func (d *Mediafire) Init(ctx context.Context) error {
 		if utils.IsCanceled(renewCtx) {
 			return
 		}
+		if !d.renew.allow(time.Now()) {
+			return
+		}
 		// Renew while the token is still valid; if it already expired,
 		// mint a fresh one from the login cookie.
 		err := d.renewToken(renewCtx)
@@ -165,15 +175,19 @@ func (d *Mediafire) Init(ctx context.Context) error {
 		}
 		if err != nil {
 			log.Warnf("mediafire[%s]: session token renewal failed (renew+mint: %v)", d.MountPath, err)
+			d.renew.recordFailure(time.Now())
 			// Surface the dead credentials in the storage status so the
 			// admin UI stops reporting a healthy storage that fails every
 			// token-dependent operation.
 			d.setStorageStatus(fmt.Sprintf(
 				"renewal :: [MediaFire] failed to get session token: %v", err))
-		} else if d.GetStorage().Status != op.WORK {
-			// A previous tick (or a failed Init) flagged this storage as
-			// unhealthy; this renewal succeeded, so credentials recovered.
-			d.setStorageStatus(op.WORK)
+		} else {
+			d.renew.recordSuccess()
+			if d.GetStorage().Status != op.WORK {
+				// A previous tick (or a failed Init) flagged this storage as
+				// unhealthy; this renewal succeeded, so credentials recovered.
+				d.setStorageStatus(op.WORK)
+			}
 		}
 	})
 
