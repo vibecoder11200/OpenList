@@ -169,12 +169,13 @@ publicly `https://s3.helloworld.io.vn`). rclone remote name: `drivehub-s3`.
   logins flagged (a changed client IP once "revived" 60+ accounts that were
   marked dead — verdicts can be IP-poisoned, retry before declaring death).
 - The S3 gateway answers `503 ServiceUnavailable` until every storage finishes
-  loading. Storages load three at a time and a healthy MediaFire Init costs about
-  6.6 seconds, so a restart on the current farm takes roughly 16 minutes; a farm
-  where most accounts fail fast loads in a lot less. Anything probed inside
-  that window is meaningless: before that gate existed an upload was answered
-  with 200 and then never persisted, and deletes failed with 500. Wait for a
-  real response (`403` anonymously) before testing S3.
+  loading. Storages load three at a time; the full 448-storage load measured 55
+  seconds, but that is because MediaFire answered each mint in well under a
+  second — the day before, mints took 6-7 seconds and the same farm would have
+  needed tens of minutes. Anything probed inside that window is meaningless:
+  before that gate existed an upload was answered with 200 and then never
+  persisted, and deletes failed with 500. Wait for a real response (`403`
+  anonymously) before testing S3.
 - Farm health after the 2026-11-30 mass relogin: 426 of 442 storages report WORK, 16
   still fail session mint. Every one of the 403 failures that day was an expired
   cookie, not an IP block — replaying the same cookies from the local machine
