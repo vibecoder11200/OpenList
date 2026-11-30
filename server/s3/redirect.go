@@ -26,13 +26,11 @@ func redirectHandler(next http.Handler, authPairs map[string]string) http.Handle
 			w.WriteHeader(http.StatusFound)
 			return
 		}
-		if u, ok := directUploadURL(r, authPairs); ok {
-			w.Header().Set("Referrer-Policy", "no-referrer")
-			w.Header().Set("Location", u)
-			w.Header().Set("Cache-Control", "no-store")
-			w.WriteHeader(http.StatusTemporaryRedirect)
-			return
-		}
+		// Uploads are never redirected. An S3 SDK cannot replay a PUT body
+		// across a 307: aws-sdk-go-v2 returns the redirect as an error and
+		// resends nothing, so the object would sit at the provider with no
+		// finalize record behind it. PUTs keep going through the spooled
+		// async-finalize path instead.
 		next.ServeHTTP(w, r)
 	})
 }
@@ -68,64 +66,12 @@ func directObjectURL(r *http.Request, authPairs map[string]string) (string, bool
 		return "", false
 	}
 	defer link.Close()
-	if file == nil || file.IsDir() || link.URL == "" || link.RangeReader != nil {
+	// Headers the driver requires cannot survive a redirect, so such links
+	// stream through the gateway instead of being redirected to.
+	if file == nil || file.IsDir() || link.URL == "" || link.RangeReader != nil || len(link.Header) > 0 {
 		return "", false
 	}
 	return link.URL, true
-}
-
-func directUploadURL(r *http.Request, authPairs map[string]string) (string, bool) {
-	if r.Method != http.MethodPut || r.ContentLength < 0 {
-		return "", false
-	}
-	if hasNonObjectQuery(r) || !s3RequestAuthorized(r, authPairs) {
-		return "", false
-	}
-	if r.Header.Get("X-Amz-Copy-Source") != "" ||
-		r.Header.Get("X-Amz-Content-Sha256") == "STREAMING-AWS4-HMAC-SHA256-PAYLOAD" {
-		return "", false
-	}
-	bucketName, objectName, ok := parseObjectPath(r.URL.Path)
-	if !ok || strings.HasSuffix(objectName, "/") {
-		return "", false
-	}
-	bucket, err := getBucketByName(bucketName)
-	if err != nil {
-		return "", false
-	}
-	reqPath := path.Join(bucket.Path, objectName)
-	storage, dstDirActualPath, err := op.GetStorageAndActualPath(path.Dir(reqPath))
-	if err != nil || storage.Config().NoUpload {
-		return "", false
-	}
-	info, err := op.GetDirectUploadInfo(r.Context(), "HttpDirect", storage, dstDirActualPath, path.Base(reqPath), r.ContentLength, true)
-	if err != nil {
-		return "", false
-	}
-	httpInfo, ok := asHTTPDirectUploadInfo(info)
-	if !ok {
-		return "", false
-	}
-	method := httpInfo.Method
-	if method == "" {
-		method = http.MethodPut
-	}
-	if !strings.EqualFold(method, http.MethodPut) || httpInfo.UploadURL == "" ||
-		httpInfo.ChunkSize > 0 || len(httpInfo.Headers) > 0 {
-		return "", false
-	}
-	return httpInfo.UploadURL, true
-}
-
-func asHTTPDirectUploadInfo(info any) (*model.HttpDirectUploadInfo, bool) {
-	switch v := info.(type) {
-	case *model.HttpDirectUploadInfo:
-		return v, v != nil
-	case model.HttpDirectUploadInfo:
-		return &v, true
-	default:
-		return nil, false
-	}
 }
 
 func parseObjectPath(rawPath string) (bucket, object string, ok bool) {

@@ -3,8 +3,6 @@ package s3
 import (
 	"net/http/httptest"
 	"testing"
-
-	"github.com/OpenListTeam/OpenList/v4/internal/model"
 )
 
 func TestParseObjectPath(t *testing.T) {
@@ -65,23 +63,5 @@ func TestHasNonObjectQuery(t *testing.T) {
 				t.Fatalf("hasNonObjectQuery(%q) = %v, want %v", tt.raw, got, tt.want)
 			}
 		})
-	}
-}
-
-func TestAsHTTPDirectUploadInfo(t *testing.T) {
-	info := model.HttpDirectUploadInfo{UploadURL: "https://example.com/upload"}
-	got, ok := asHTTPDirectUploadInfo(info)
-	if !ok || got == nil || got.UploadURL != info.UploadURL {
-		t.Fatalf("asHTTPDirectUploadInfo(value) = (%v, %v), want upload info", got, ok)
-	}
-
-	got, ok = asHTTPDirectUploadInfo(&info)
-	if !ok || got == nil || got.UploadURL != info.UploadURL {
-		t.Fatalf("asHTTPDirectUploadInfo(pointer) = (%v, %v), want upload info", got, ok)
-	}
-
-	got, ok = asHTTPDirectUploadInfo(struct{}{})
-	if ok || got != nil {
-		t.Fatalf("asHTTPDirectUploadInfo(unsupported) = (%v, %v), want nil false", got, ok)
 	}
 }
